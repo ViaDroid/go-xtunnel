@@ -1,0 +1,114 @@
+# Docker Compose 配置文件
+version: '3.8'
+
+services:
+  # 隧道服务器
+  xtunnel-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: xtunnel-server
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./config.yaml:/home/appuser/config.yaml:ro
+      - ./logs:/home/appuser/logs
+    environment:
+      - LOG_LEVEL=info
+    networks:
+      - xtunnel-network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # 示例: MySQL 服务 (用于测试)
+  mysql:
+    image: mysql:8.0
+    container_name: xtunnel-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: testdb
+      MYSQL_USER: testuser
+      MYSQL_PASSWORD: testpassword
+    secrets:
+      - mysql_root_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - xtunnel-network
+    command: --default-authentication-plugin=mysql_native_password
+
+  # 示例: Redis 服务 (用于测试)
+  redis:
+    image: redis:7-alpine
+    container_name: xtunnel-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+      - ./docker/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    networks:
+      - xtunnel-network
+    command: redis-server /usr/local/etc/redis/redis.conf
+
+  # 示例: RabbitMQ 服务 (用于测试)
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: xtunnel-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin123
+    ports:
+      - "5672:5672"     # AMQP端口
+      - "15672:15672"   # 管理界面端口
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - xtunnel-network
+
+  # Nginx 反向代理 (可选)
+  nginx:
+    image: nginx:alpine
+    container_name: xtunnel-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./docker/nginx/ssl:/etc/nginx/ssl:ro
+    networks:
+      - xtunnel-network
+    depends_on:
+      - xtunnel-server
+
+# 网络配置
+networks:
+  xtunnel-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+# 数据卷
+volumes:
+  mysql_data:
+    driver: local
+  redis_data:
+    driver: local
+  rabbitmq_data:
+    driver: local
+
+# Docker secrets
+secrets:
+  mysql_root_password:
+    file: ./docker/mysql/root_password.txt

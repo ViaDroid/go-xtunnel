@@ -1,0 +1,39 @@
+# Git文件
+.git
+.gitignore
+
+# 文档文件
+*.md
+!README.md
+
+# 日志文件
+*.log
+logs/
+
+# 构建产物
+xtunnel
+dist/
+
+# 测试文件
+*_test.go
+test.sh
+demo.sh
+
+# IDE文件
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# Docker文件
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+
+# 临时文件
+tmp/
+temp/

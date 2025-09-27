@@ -1,0 +1,46 @@
+# Server Configuration
+server:
+  host: "0.0.0.0"
+  port: 8080
+  protocol: "http"
+  tls:
+    enabled: false
+    cert_file: ""
+    key_file: ""
+
+# Client Configuration  
+client:
+  server_url: "ws://localhost:8080/tunnel"
+  local_port: 3306
+  remote_host: "localhost"
+  remote_port: 3306
+  protocol: "tcp"
+  
+  # Multiple tunnel configurations
+  tunnels:
+    - name: "mysql"
+      local_port: 3306
+      remote_host: "db.example.com" 
+      remote_port: 3306
+      protocol: "tcp"
+      
+    - name: "rabbitmq-amqp"
+      local_port: 5672
+      remote_host: "mq.example.com"
+      remote_port: 5672
+      protocol: "tcp"
+      
+    - name: "rabbitmq-management"
+      local_port: 15672
+      remote_host: "mq.example.com"
+      remote_port: 15672
+      protocol: "tcp"
+      
+    - name: "redis"
+      local_port: 6379
+      remote_host: "cache.example.com"
+      remote_port: 6379
+      protocol: "tcp"
+
+# Logging Configuration
+log-level: "info"
