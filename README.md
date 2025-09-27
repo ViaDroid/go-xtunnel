@@ -394,4 +394,4 @@ MIT License - 详见 LICENSE 文件
 ## 联系方式
 
 - GitHub Issues: [项目Issue页面]
-- Email: your-email@example.com
+- Email: likai.qin75@gmail.com
