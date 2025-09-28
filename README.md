@@ -14,6 +14,8 @@
 
 ## 架构说明
 
+### 正向隧道（Forward Tunnel）
+Client连接到Server，Server转发到目标服务
 ```
 ┌─────────────┐    HTTP/WS/SSH    ┌─────────────┐    TCP    ┌─────────────┐
 │   Client    │ ◄──────────────► │   Server    │ ◄────────► │   Target    │
@@ -22,6 +24,18 @@
       │                                 │                         │
    监听本地端口                      WebSocket服务               MySQL/MQ等
    localhost:3306                   0.0.0.0:8080               target:3306
+```
+
+### 反向端口映射（Reverse Port Mapping）
+Server监听端口，转发到Client本地服务
+```
+┌─────────────┐    HTTP/WS/SSH    ┌─────────────┐               ┌─────────────┐
+│External User│ ──────────────────► │   Server    │ ◄──────────── │   Client    │
+│             │        TCP         │  (远程B)     │   WebSocket   │  (本地A)     │
+└─────────────┘                   └─────────────┘               └─────────────┘
+      │                                 │                               │
+   连接服务器端口                    监听映射端口                    本地服务
+   server:8081                      0.0.0.0:8081                 localhost:3000
 ```
 
 ## 快速开始
@@ -96,6 +110,8 @@ server:
 # 客户端配置
 client:
   server_url: "ws://your-server:8080/tunnel"
+  
+  # 正向隧道配置：客户端监听本地端口，连接到服务器端远程服务
   tunnels:
     - name: "mysql"
       local_port: 3306
@@ -111,6 +127,26 @@ client:
       local_port: 6379
       remote_host: "cache.internal.com"
       remote_port: 6379
+
+  # 反向端口映射配置：服务器监听端口，转发到客户端本地服务
+  port_mappings:
+    - name: "web-service"
+      server_port: 8081
+      client_host: "localhost"
+      client_port: 3000
+      description: "客户端Web服务映射到服务器8081端口"
+      
+    - name: "api-service"
+      server_port: 8082
+      client_host: "localhost"
+      client_port: 4000
+      description: "客户端API服务映射到服务器8082端口"
+      
+    - name: "local-database"
+      server_port: 3307
+      client_host: "localhost"
+      client_port: 3306
+      description: "客户端数据库映射到服务器3307端口"
 
 log-level: "info"
 ```
@@ -208,9 +244,9 @@ docker-compose -f docker-compose.prod.yml ps
 
 ## 使用场景
 
-### 1. 数据库访问
+### 1. 正向隧道 - 访问服务器端服务
 ```bash
-# MySQL隧道
+# MySQL隧道 - 通过服务器访问远程数据库
 ./xtunnel client -s ws://server:8080/tunnel -l 3306 -r 3306 -R db.internal
 
 # PostgreSQL隧道  
@@ -230,6 +266,25 @@ docker-compose -f docker-compose.prod.yml ps
 ```bash
 # Redis隧道
 ./xtunnel client -s ws://server:8080/tunnel -l 6379 -r 6379 -R cache.internal
+```
+
+### 4. 反向端口映射 - 暴露客户端本地服务
+使用配置文件启动客户端，自动创建反向端口映射：
+```bash
+# 启动客户端，配置文件中包含port_mappings配置
+./xtunnel client --config config.yaml
+```
+
+然后外部用户可以通过服务器端口访问客户端服务：
+```bash
+# 访问客户端的Web服务（映射到服务器8081端口）
+curl http://server:8081
+
+# 访问客户端的API服务（映射到服务器8082端口）  
+curl http://server:8082/api/status
+
+# 连接客户端的数据库（映射到服务器3307端口）
+mysql -h server -P 3307 -u username -p
 ```
 
 ## 命令参考

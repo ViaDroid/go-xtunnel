@@ -39,7 +39,7 @@ func init() {
 	clientCmd.Flags().IntVarP(&clientRemotePort, "remote-port", "r", 3306, "Remote port to connect to")
 	clientCmd.Flags().StringVarP(&clientRemoteHost, "remote-host", "R", "localhost", "Remote host to connect to")
 
-	viper.BindPFlag("client.server", clientCmd.Flags().Lookup("server"))
+	viper.BindPFlag("client.server_url", clientCmd.Flags().Lookup("server"))
 	viper.BindPFlag("client.local-port", clientCmd.Flags().Lookup("local-port"))
 	viper.BindPFlag("client.remote-port", clientCmd.Flags().Lookup("remote-port"))
 	viper.BindPFlag("client.remote-host", clientCmd.Flags().Lookup("remote-host"))
@@ -50,11 +50,25 @@ func runClient(cmd *cobra.Command, args []string) {
 	log := logger.New(viper.GetString("log-level"))
 
 	// Load configuration
-	cfg := &config.ClientConfig{
-		ServerURL:  viper.GetString("client.server"),
-		LocalPort:  viper.GetInt("client.local-port"),
-		RemotePort: viper.GetInt("client.remote-port"),
-		RemoteHost: viper.GetString("client.remote-host"),
+	// Read configuration from Viper
+	cfg := &config.ClientConfig{}
+	if err := viper.UnmarshalKey("client", cfg); err != nil {
+		log.Error("Failed to unmarshal client config", "error", err)
+		os.Exit(1)
+	}
+
+	// Override with command line flags if provided
+	if viper.IsSet("client.server_url") {
+		cfg.ServerURL = viper.GetString("client.server_url")
+	}
+	if viper.IsSet("client.local-port") {
+		cfg.LocalPort = viper.GetInt("client.local-port")
+	}
+	if viper.IsSet("client.remote-port") {
+		cfg.RemotePort = viper.GetInt("client.remote-port")
+	}
+	if viper.IsSet("client.remote-host") {
+		cfg.RemoteHost = viper.GetString("client.remote-host")
 	}
 
 	log.Info("Starting tunnel client",

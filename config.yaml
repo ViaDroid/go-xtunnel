@@ -16,7 +16,7 @@ client:
   remote_port: 3306
   protocol: "tcp"
   
-  # Multiple tunnel configurations
+  # Multiple tunnel configurations (client connects to server, server forwards to remote)
   tunnels:
     - name: "mysql"
       local_port: 3306
@@ -41,6 +41,29 @@ client:
       remote_host: "cache.example.com"
       remote_port: 6379
       protocol: "tcp"
+
+  # Port mappings (server listens on port, forwards to client's local services)
+  port_mappings:
+    - name: "web-service"
+      server_port: 8081
+      client_host: "localhost"
+      client_port: 3000
+      protocol: "tcp"
+      description: "Web service running on client"
+      
+    - name: "api-service"
+      server_port: 8082
+      client_host: "localhost"
+      client_port: 4000
+      protocol: "tcp"
+      description: "API service running on client"
+      
+    - name: "database"
+      server_port: 3307
+      client_host: "localhost"
+      client_port: 3306
+      protocol: "tcp"
+      description: "Database running on client"
 
 # Logging Configuration
 log-level: "info"
